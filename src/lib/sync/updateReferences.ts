@@ -1,6 +1,7 @@
 import { IDENTIFIER } from '../../extension';
 import { ExtensionRecord } from '../extensionRecord';
 import { APIResult } from '../api';
+import { ReferenceParams } from '../references';
 import { BatchedMutationError, waitForBatchedMutation } from './interface';
 
 // Lower than elsewhere, as each update makes 2 API calls, and we want to limit the chance
@@ -19,7 +20,8 @@ export class ReferenceUpdateError extends Error {
 
 export const updateReferences = async (
   record: ExtensionRecord,
-  caseIds: number[]
+  caseIds: number[],
+  action: ReferenceParams['action'] = 'add'
 ): Promise<void> => {
   if (
     !caseIds.length ||
@@ -67,7 +69,7 @@ export const updateReferences = async (
       argsForKeys: Object.fromEntries(
         eventKeys.map((key, index) => [
           key,
-          { caseId: batch[index], reference },
+          { caseId: batch[index], reference, action },
         ])
       ),
     }).catch(error => {

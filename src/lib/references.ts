@@ -4,10 +4,11 @@ import { BaseParams, fetchTestRail, logResult } from './api';
 export type ReferenceParams = {
   caseId: number;
   reference: string;
+  action?: 'add' | 'remove';
 };
 
 // The reference field is a comma-separated list of references.
-// There's no way to add a single reference through the API.
+// There's no way to add or remove a single reference through the API.
 //
 // Because of this, we have to load the current value before updating it,
 // to reduce the chance we overwrite existing values.
@@ -16,6 +17,7 @@ export const updateReference = async ({
   eventKey,
   caseId,
   reference,
+  action = 'add',
 }: BaseParams & ReferenceParams): Promise<void> => {
   try {
     if (aha.settings.get(`${IDENTIFIER}.updateReferences`) !== true) {
@@ -33,7 +35,8 @@ export const updateReference = async ({
       caseId <= 0 ||
       typeof reference !== 'string' ||
       !reference.trim() ||
-      /[,\r\n]/.test(reference)
+      /[,\r\n]/.test(reference) ||
+      (action !== 'add' && action !== 'remove')
     ) {
       throw new Error('Invalid reference update params');
     }
@@ -53,10 +56,14 @@ export const updateReference = async ({
 
     const refs: string = current.refs ?? '';
     const tokens = refs.split(',');
-    const changed = !tokens.some(token => token.trim() === reference);
+    const hasReference = tokens.some(token => token.trim() === reference);
+    const changed = action === 'remove' ? hasReference : !hasReference;
 
     if (changed) {
-      const updatedRefs = refs.trim() ? `${refs}, ${reference}` : reference;
+      const updatedRefs =
+        action === 'remove'
+          ? tokens.filter(token => token.trim() !== reference).join(',')
+          : refs.trim() ? `${refs}, ${reference}` : reference;
 
       const updated = await fetchTestRail({
         record,

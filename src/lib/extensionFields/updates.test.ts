@@ -118,17 +118,70 @@ describe('case link reference syncing', () => {
     expect(mockSyncReferences).toHaveBeenCalledWith(mockRecord, [456]);
   });
 
-  it('unlinks a case without changing its TestRail references', async () => {
+  it('removes the TestRail reference before unlinking a case', async () => {
     mockGetExtensionField.mockResolvedValue([123, 456]);
     await unlinkRecord(mockRecord, 123, 'caseIds');
 
-    expect(mockSyncReferences).not.toHaveBeenCalled();
+    expect(mockSyncReferences).toHaveBeenCalledWith(mockRecord, [123], 'remove');
+    expect(mockSyncReferences.mock.invocationCallOrder[0]).toBeLessThan(
+      mockSetExtensionField.mock.invocationCallOrder[0]
+    );
     expect(mockSetExtensionField).toHaveBeenCalledWith(
       IDENTIFIER,
       'caseIds',
       [456]
     );
   });
+
+  it('keeps a failed unlink retryable', async () => {
+    mockGetExtensionField.mockResolvedValue([123, 456]);
+    mockSyncReferences.mockRejectedValueOnce(
+      new ReferenceUpdateError('TestRail unavailable', [])
+    );
+
+    await expect(unlinkRecord(mockRecord, 123, 'caseIds')).rejects.toThrow(
+      'TestRail unavailable'
+    );
+    expect(mockSetExtensionField).not.toHaveBeenCalled();
+
+    await unlinkRecord(mockRecord, 123, 'caseIds');
+    expect(mockSetExtensionField).toHaveBeenCalledWith(
+      IDENTIFIER,
+      'caseIds',
+      [456]
+    );
+  });
+
+  it('preserves concurrent additions and removals while unlinking', async () => {
+    mockGetExtensionField.mockResolvedValueOnce([123, 456]);
+    mockSyncReferences.mockImplementationOnce(async () => {
+      mockGetExtensionField.mockResolvedValue([123, 789]);
+    });
+
+    await unlinkRecord(mockRecord, 123, 'caseIds');
+    expect(mockSetExtensionField).toHaveBeenCalledWith(
+      IDENTIFIER,
+      'caseIds',
+      [789]
+    );
+  });
+
+  it.each([false, undefined])(
+    'still unlinks cases when reference syncing is %p',
+    async setting => {
+      (global as any).aha.settings = { get: jest.fn().mockReturnValue(setting) };
+      mockSyncReferences.mockImplementationOnce(
+        jest.requireActual('../sync/updateReferences').updateReferences
+      );
+
+      await unlinkRecord(mockRecord, 123, 'caseIds');
+      expect(mockSetExtensionField).toHaveBeenCalledWith(
+        IDENTIFIER,
+        'caseIds',
+        []
+      );
+    }
+  );
 
   it.each([undefined, [], [456]])(
     'does nothing for an absent case link: %p',
