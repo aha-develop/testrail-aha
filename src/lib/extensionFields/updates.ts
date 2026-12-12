@@ -84,7 +84,16 @@ export const unlinkRecord: (
   id: number,
   key: string
 ) => Promise<void> = async (record, id, key) => {
-  const ids = (await record.getExtensionField<number[]>(IDENTIFIER, key)) ?? [];
+  let ids = (await record.getExtensionField<number[]>(IDENTIFIER, key)) ?? [];
+
+  if (!ids.includes(id)) return;
+
+  if (key === 'caseIds') {
+    // Keep the link retryable until TestRail confirms reference removal.
+    await updateReferences(record, [id], 'remove');
+    // Preserve other link changes made while waiting for TestRail.
+    ids = (await record.getExtensionField<number[]>(IDENTIFIER, key)) ?? [];
+  }
 
   const newIds = ids.filter(existingId => id !== existingId);
 

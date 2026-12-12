@@ -1,7 +1,7 @@
 {
   "name": "aha-develop.testrail",
   "description": "TestRail",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "author": "Aha! (support@aha.io)",
   "repository": {
     "type": "git",
@@ -154,7 +154,7 @@
         "updateReferences": {
           "title": "Sync Aha! References to TestRail",
           "type": "boolean",
-          "description": "Add the Aha! reference number to the references field when linking/creating test cases",
+          "description": "Add the Aha! reference number to the TestRail references field when linking or creating test cases, and remove it when unlinking.",
           "scope": [
             "account"
           ],

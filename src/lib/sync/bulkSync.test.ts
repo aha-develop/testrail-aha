@@ -112,6 +112,7 @@ describe('completed run recovery', () => {
     };
 
     (global as any).aha = {
+      settings: { get: jest.fn().mockReturnValue(false) },
       account: {
         getExtensionField: jest.fn(async (_identifier, key) =>
           copy(fields[key])

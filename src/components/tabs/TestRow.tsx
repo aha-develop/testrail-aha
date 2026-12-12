@@ -41,7 +41,9 @@ const TestRow: React.FC<RowProps> = ({
       await unlinkRecord(record, testCase.id, 'caseIds');
       if (test && !inferred) await unlinkRecord(record, test.id, 'testIds');
     } catch (error) {
-      setError(error.message || 'Could not unlink test case. Please try again.');
+      setError(
+        error.message || 'Could not unlink test case. Please try again.'
+      );
     } finally {
       setUnlinking(false);
     }

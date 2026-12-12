@@ -36,6 +36,7 @@ it.each([false, undefined])(
   async setting => {
     getSetting.mockReturnValue(setting);
     await updateReferences(record, [12]);
+    await updateReferences(record, [12], 'remove');
 
     expect(loadAttributes).not.toHaveBeenCalled();
     expect(mockWait).not.toHaveBeenCalled();
@@ -66,8 +67,8 @@ it.each(['Feature', 'Requirement', 'Epic', 'Iteration'])(
     expect(eventKeys[0]).not.toBe(eventKeys[1]);
 
     expect(eventKeys.map(key => argsForKeys[key])).toEqual([
-      { caseId: 12, reference: 'ABC-1' },
-      { caseId: 13, reference: 'ABC-1' },
+      { caseId: 12, reference: 'ABC-1', action: 'add' },
+      { caseId: 13, reference: 'ABC-1', action: 'add' },
     ]);
 
     const args = { ...argsForKeys[eventKeys[0]], eventKey: eventKeys[0] };
@@ -79,6 +80,25 @@ it.each(['Feature', 'Requirement', 'Epic', 'Iteration'])(
     );
   }
 );
+
+it('dispatches reference removal through the existing event', async () => {
+  await updateReferences(record, [12], 'remove');
+
+  const { lambdaFunc, argsForKeys, eventKeys } = mockWait.mock.calls[0][0];
+  const args = { ...argsForKeys[eventKeys[0]], eventKey: eventKeys[0] };
+  expect(args).toEqual({
+    caseId: 12,
+    reference: 'ABC-1',
+    action: 'remove',
+    eventKey: expect.any(String),
+  });
+
+  await lambdaFunc(args);
+  expect(triggerServer).toHaveBeenCalledWith(
+    `${IDENTIFIER}.updateReference`,
+    args
+  );
+});
 
 it('gives repeated requests independent result fields', async () => {
   jest.spyOn(Date, 'now').mockReturnValue(123);
